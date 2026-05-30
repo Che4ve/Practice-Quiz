@@ -6,6 +6,10 @@ import { NextQuestionUseCase } from "../../src/game/application/next-question";
 import { RevealQuestionUseCase } from "../../src/game/application/reveal-question";
 import { StartQuizUseCase } from "../../src/game/application/start-quiz";
 import { SubmitAnswerUseCase } from "../../src/game/application/submit-answer";
+import type {
+  GameSessionResultRepository,
+  GameSessionResultSnapshot,
+} from "../../src/game/domain/game-session-result-repository";
 import { InMemoryGameSessionRepository } from "../../src/game/infrastructure/in-memory-game-session-repository";
 import { CreateQuizUseCase } from "../../src/quiz/application/create-quiz";
 import { InMemoryQuizRepository } from "../../src/quiz/infrastructure/in-memory-quiz-repository";
@@ -24,17 +28,27 @@ const quizInput = {
   title: "Demo quiz",
 };
 
+class RecordingResultRepository implements GameSessionResultRepository {
+  readonly saved: GameSessionResultSnapshot[] = [];
+
+  async save(result: GameSessionResultSnapshot): Promise<void> {
+    this.saved.push(result);
+  }
+}
+
 const makeDeps = async () => {
   const quizzes = new InMemoryQuizRepository();
   const sessions = new InMemoryGameSessionRepository();
+  const results = new RecordingResultRepository();
   const quiz = await new CreateQuizUseCase(quizzes).execute("host-1", quizInput);
 
   return {
     createRoom: new CreateRoomUseCase(quizzes, sessions),
     joinRoom: new JoinRoomUseCase(sessions),
-    nextQuestion: new NextQuestionUseCase(sessions),
+    nextQuestion: new NextQuestionUseCase(sessions, results),
     quiz,
     revealQuestion: new RevealQuestionUseCase(sessions),
+    results,
     sessions,
     startQuiz: new StartQuizUseCase(sessions),
     submitAnswer: new SubmitAnswerUseCase(sessions),
@@ -115,5 +129,7 @@ describe("game application use cases", () => {
 
     expect(next.kind).toBe("finished");
     expect(next.roomState.status).toBe(GameStatus.FINISHED);
+    expect(deps.results.saved).toHaveLength(1);
+    expect(deps.results.saved[0]?.leaderboard.entries[0]?.score).toBe(875);
   });
 });

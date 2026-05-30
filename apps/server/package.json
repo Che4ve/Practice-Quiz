@@ -6,6 +6,7 @@
   "scripts": {
     "build": "tsup src/main.ts --format esm --platform node --out-dir dist --external @prisma/client",
     "dev": "tsx watch src/main.ts",
+    "postinstall": "prisma generate",
     "prisma": "prisma",
     "start": "node dist/main.js",
     "test": "vitest run"

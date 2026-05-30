@@ -1,5 +1,6 @@
 import type { GameFinishedDto, QuestionShowDto, RoomStateDto } from "@quiz/shared";
 import type { GameSessionRepository } from "../domain/game-session-repository";
+import type { GameSessionResultRepository } from "../domain/game-session-result-repository";
 import { loadHostedSession } from "./load-session";
 
 export interface NextQuestionInput {
@@ -21,7 +22,10 @@ export type NextQuestionResult =
     };
 
 export class NextQuestionUseCase {
-  constructor(private readonly sessions: GameSessionRepository) {}
+  constructor(
+    private readonly sessions: GameSessionRepository,
+    private readonly results?: GameSessionResultRepository,
+  ) {}
 
   async execute(input: NextQuestionInput): Promise<NextQuestionResult> {
     const session = await loadHostedSession(this.sessions, input.hostId, input.roomCode);
@@ -29,6 +33,8 @@ export class NextQuestionUseCase {
     await this.sessions.save(session);
 
     if ("leaderboard" in next) {
+      await this.results?.save(session.getResultSnapshot());
+
       return {
         finished: next,
         kind: "finished",

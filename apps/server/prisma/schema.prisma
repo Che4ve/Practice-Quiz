@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum GameStatus {
+  LOBBY
+  QUESTION_ACTIVE
+  QUESTION_REVEAL
+  LEADERBOARD
+  FINISHED
+}
+
+model User {
+  id           String   @id
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  quizzes Quiz[]
+}
+
+model Quiz {
+  id        String   @id
+  hostId    String
+  title     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  host      User          @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  questions Question[]
+  sessions  GameSession[]
+}
+
+model Question {
+  id              String @id
+  quizId          String
+  text            String
+  durationSeconds Int
+  order           Int
+
+  quiz    Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  options Option[]
+  answers Answer[]
+
+  @@unique([quizId, order])
+}
+
+model Option {
+  id         String  @id
+  questionId String
+  text       String
+  isCorrect  Boolean
+  order      Int
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answers  Answer[]
+
+  @@unique([questionId, order])
+}
+
+model GameSession {
+  id         String     @id
+  roomCode   String     @unique
+  quizId     String
+  status     GameStatus
+  startedAt  DateTime?
+  finishedAt DateTime?
+  createdAt  DateTime   @default(now())
+  results    Json?
+
+  quiz    Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  players Player[]
+  answers Answer[]
+}
+
+model Player {
+  id            String @id
+  gameSessionId String
+  playerId      String
+  nickname      String
+  score         Int
+
+  gameSession GameSession @relation(fields: [gameSessionId], references: [id], onDelete: Cascade)
+
+  @@unique([gameSessionId, playerId])
+}
+
+model Answer {
+  id            String   @id
+  gameSessionId String
+  playerId      String
+  questionId    String
+  optionId      String
+  isCorrect     Boolean
+  scoreAwarded  Int
+  submittedAt   DateTime
+
+  gameSession GameSession @relation(fields: [gameSessionId], references: [id], onDelete: Cascade)
+  question    Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  option      Option      @relation(fields: [optionId], references: [id], onDelete: Cascade)
+}

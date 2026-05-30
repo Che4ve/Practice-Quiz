@@ -10,6 +10,7 @@ import {
   type QuizQuestionDto,
   type RoomStateDto,
 } from "@quiz/shared";
+import type { GameSessionResultSnapshot } from "./game-session-result-repository";
 import { calculateAnswerScore } from "./scoring";
 
 export interface CreateGameSessionInput {
@@ -224,6 +225,30 @@ export class GameSession {
       roomCode: this.roomCode,
       status: this.state,
       totalQuestions: this.quiz.questions.length,
+    };
+  }
+
+  getResultSnapshot(): GameSessionResultSnapshot {
+    if (this.state !== GameStatus.FINISHED) {
+      throw new Error("Game session is not finished");
+    }
+
+    return {
+      answers: [...this.answersByQuestion.values()]
+        .flatMap((answers) => [...answers.values()])
+        .map((answer) => ({
+          isCorrect: answer.isCorrect,
+          optionId: answer.optionId,
+          playerId: answer.playerId,
+          questionId: answer.questionId,
+          scoreAwarded: answer.scoreAwarded,
+          submittedAtMs: answer.submittedAtMs,
+        })),
+      leaderboard: this.getLeaderboard(),
+      players: [...this.players.values()],
+      quizId: this.quiz.id,
+      roomCode: this.roomCode,
+      status: GameStatus.FINISHED,
     };
   }
 
