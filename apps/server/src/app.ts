@@ -1,4 +1,8 @@
+import { existsSync } from "node:fs";
+import { join, resolve } from "node:path";
 import cors from "@fastify/cors";
+import fastifyStatic from "@fastify/static";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import Fastify from "fastify";
 import { Server as SocketServer } from "socket.io";
@@ -54,7 +58,13 @@ export function buildApp(dependencies: AppDependencies = {}) {
     ok: true,
   }));
 
-  const prisma = process.env.DATABASE_URL ? new PrismaClient() : null;
+  const prisma = process.env.DATABASE_URL
+    ? new PrismaClient({
+        adapter: new PrismaPg({
+          connectionString: process.env.DATABASE_URL,
+        }),
+      })
+    : null;
   if (prisma) {
     app.addHook("onClose", async () => {
       await prisma.$disconnect();
@@ -70,6 +80,7 @@ export function buildApp(dependencies: AppDependencies = {}) {
 
   registerIdentityRoutes(app, identity);
   registerQuizRoutes(app, quiz, identity);
+  registerStaticFrontend(app);
   registerGameGateway(
     new SocketServer(app.server, {
       cors: {
@@ -81,4 +92,34 @@ export function buildApp(dependencies: AppDependencies = {}) {
   );
 
   return app;
+}
+
+function registerStaticFrontend(app: ReturnType<typeof Fastify>): void {
+  const staticRoot = [
+    process.env.WEB_DIST_DIR,
+    join(process.cwd(), "apps/web/dist"),
+    join(process.cwd(), "../../apps/web/dist"),
+  ]
+    .filter((candidate): candidate is string => Boolean(candidate))
+    .map((candidate) => resolve(candidate))
+    .find((candidate) => existsSync(candidate));
+
+  if (!staticRoot) {
+    return;
+  }
+
+  app.register(fastifyStatic, {
+    root: staticRoot,
+  });
+
+  app.setNotFoundHandler(async (request, reply) => {
+    if (request.method === "GET" && request.headers.accept?.includes("text/html")) {
+      return reply.sendFile("index.html");
+    }
+
+    return reply.code(404).send({
+      code: "NOT_FOUND",
+      message: "Not found",
+    });
+  });
 }

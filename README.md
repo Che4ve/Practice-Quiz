@@ -29,3 +29,10 @@ pnpm vitest run
 pnpm build
 ```
 
+## Docker
+
+```bash
+docker compose up --build
+```
+
+The application is served from `http://localhost:3000`; PostgreSQL runs inside the compose network and Prisma migrations are applied on container start.

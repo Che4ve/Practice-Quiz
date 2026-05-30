@@ -1,0 +1,8 @@
+node_modules
+dist
+coverage
+.git
+apps/server/dist
+apps/web/dist
+packages/shared/dist
+*.log
