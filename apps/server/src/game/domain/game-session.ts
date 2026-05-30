@@ -66,6 +66,14 @@ export class GameSession {
     return this.state;
   }
 
+  get code(): string {
+    return this.roomCode;
+  }
+
+  get hostId(): string {
+    return this.quiz.hostId;
+  }
+
   static create(input: CreateGameSessionInput): GameSession {
     return new GameSession(input.roomCode, input.quiz);
   }
