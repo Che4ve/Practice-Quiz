@@ -6,9 +6,12 @@ import {
   type IdentityRouteDependencies,
   registerIdentityRoutes,
 } from "./identity/interface/routes";
+import { createDefaultQuizDependencies } from "./quiz/infrastructure/default-quiz-dependencies";
+import { type QuizRouteDependencies, registerQuizRoutes } from "./quiz/interface/routes";
 
 export interface AppDependencies {
   identity?: IdentityRouteDependencies;
+  quiz?: QuizRouteDependencies;
 }
 
 export function buildApp(dependencies: AppDependencies = {}) {
@@ -38,7 +41,11 @@ export function buildApp(dependencies: AppDependencies = {}) {
     ok: true,
   }));
 
-  registerIdentityRoutes(app, dependencies.identity ?? createDefaultIdentityDependencies());
+  const identity = dependencies.identity ?? createDefaultIdentityDependencies();
+  const quiz = dependencies.quiz ?? createDefaultQuizDependencies();
+
+  registerIdentityRoutes(app, identity);
+  registerQuizRoutes(app, quiz, identity);
 
   return app;
 }
