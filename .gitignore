@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+apps/server/prisma/migrations/
+apps/server/src/generated/
+*.log
+.DS_Store
+

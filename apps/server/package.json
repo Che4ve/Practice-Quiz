@@ -1,0 +1,27 @@
+{
+  "name": "@quiz/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsup src/main.ts --format esm --platform node --out-dir dist --external @prisma/client",
+    "dev": "tsx watch src/main.ts",
+    "prisma": "prisma",
+    "start": "node dist/main.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.1.0",
+    "@fastify/jwt": "^10.0.0",
+    "@fastify/static": "^8.3.0",
+    "@prisma/client": "^7.1.0",
+    "@quiz/shared": "workspace:*",
+    "bcryptjs": "^3.0.3",
+    "fastify": "^5.6.2",
+    "socket.io": "^4.8.1",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "prisma": "^7.1.0"
+  }
+}
