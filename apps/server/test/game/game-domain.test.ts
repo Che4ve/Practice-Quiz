@@ -118,6 +118,23 @@ describe("GameSession aggregate", () => {
     expect(finished.leaderboard.entries).toHaveLength(1);
   });
 
+  test("allows host to force reveal before the deadline", () => {
+    const session = GameSession.create({
+      quiz: makeQuiz(),
+      roomCode: "ABC123",
+    });
+    session.start(0);
+
+    expect(() => session.revealCurrentQuestion(5_000)).toThrow("Question is still active");
+
+    const reveal = session.revealCurrentQuestion(5_000, { force: true });
+    expect(session.status).toBe(GameStatus.QUESTION_REVEAL);
+    expect(reveal.correctOptionIds).toHaveLength(1);
+
+    session.showLeaderboard();
+    expect(session.status).toBe(GameStatus.LEADERBOARD);
+  });
+
   test("scores only the first on-time answer and ignores late answers", () => {
     const quiz = makeQuiz();
     const correctOptionId = quiz.questions[0]?.options.find((option) => option.isCorrect)?.id;

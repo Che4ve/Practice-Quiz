@@ -7,17 +7,17 @@ import type {
 import type { Server, Socket } from "socket.io";
 import type { TokenService } from "../../identity/domain/token-service";
 import type { UserRepository } from "../../identity/domain/user-repository";
+import type { AdvanceGameUseCase } from "../application/advance-game";
 import type { CreateRoomUseCase } from "../application/create-room";
 import type { JoinRoomUseCase } from "../application/join-room";
-import type { NextQuestionUseCase } from "../application/next-question";
 import type { RevealQuestionUseCase } from "../application/reveal-question";
 import type { StartQuizUseCase } from "../application/start-quiz";
 import type { SubmitAnswerUseCase } from "../application/submit-answer";
 
 export interface GameGatewayDependencies {
+  advanceGame: AdvanceGameUseCase;
   createRoom: CreateRoomUseCase;
   joinRoom: JoinRoomUseCase;
-  nextQuestion: NextQuestionUseCase;
   revealQuestion: RevealQuestionUseCase;
   startQuiz: StartQuizUseCase;
   submitAnswer: SubmitAnswerUseCase;
@@ -38,11 +38,16 @@ export function registerGameGateway(
 ): void {
   const timers = new Map<string, NodeJS.Timeout>();
 
-  const scheduleReveal = (roomCode: string, question: QuestionShowDto) => {
+  const clearRevealTimer = (roomCode: string) => {
     const existing = timers.get(roomCode);
     if (existing) {
       clearTimeout(existing);
+      timers.delete(roomCode);
     }
+  };
+
+  const scheduleReveal = (roomCode: string, question: QuestionShowDto) => {
+    clearRevealTimer(roomCode);
 
     const delayMs = Math.max(0, new Date(question.deadlineAt).getTime() - Date.now());
     const timer = setTimeout(async () => {
@@ -97,11 +102,18 @@ export function registerGameGateway(
     socket.on("host:nextQuestion", async (payload) => {
       try {
         const hostId = await verifyHost(payload.accessToken, auth);
-        const result = await dependencies.nextQuestion.execute({
+        const result = await dependencies.advanceGame.execute({
           hostId,
           roomCode: payload.roomCode,
         });
+        clearRevealTimer(payload.roomCode);
         io.to(payload.roomCode).emit("room:state", result.roomState);
+
+        if (result.kind === "revealed") {
+          io.to(payload.roomCode).emit("question:reveal", result.reveal);
+          io.to(payload.roomCode).emit("leaderboard:update", result.leaderboard);
+          return;
+        }
 
         if (result.kind === "finished") {
           io.to(payload.roomCode).emit("game:finished", result.finished);

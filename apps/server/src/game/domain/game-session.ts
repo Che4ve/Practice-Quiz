@@ -180,14 +180,20 @@ export class GameSession {
     };
   }
 
-  revealCurrentQuestion(nowMs: number): QuestionRevealDto {
+  revealCurrentQuestion(nowMs: number, options?: { force?: boolean }): QuestionRevealDto {
     this.assertStatus(GameStatus.QUESTION_ACTIVE);
     const window = this.requireQuestionWindow();
-    if (nowMs < window.deadlineAtMs) {
+    if (!options?.force && nowMs < window.deadlineAtMs) {
       throw new Error("Question is still active");
     }
 
     this.state = GameStatus.QUESTION_REVEAL;
+
+    return this.buildQuestionReveal();
+  }
+
+  getPendingQuestionReveal(): QuestionRevealDto {
+    this.assertStatus(GameStatus.QUESTION_REVEAL);
 
     return this.buildQuestionReveal();
   }

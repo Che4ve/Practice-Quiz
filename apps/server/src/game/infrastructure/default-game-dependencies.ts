@@ -1,4 +1,5 @@
 import type { QuizRepository } from "../../quiz/domain/quiz-repository";
+import { AdvanceGameUseCase } from "../application/advance-game";
 import { CreateRoomUseCase } from "../application/create-room";
 import { JoinRoomUseCase } from "../application/join-room";
 import { NextQuestionUseCase } from "../application/next-question";
@@ -15,6 +16,7 @@ export function createDefaultGameDependencies(
   const sessions = new InMemoryGameSessionRepository();
 
   return {
+    advanceGame: new AdvanceGameUseCase(sessions, results),
     createRoom: new CreateRoomUseCase(quizzes, sessions),
     joinRoom: new JoinRoomUseCase(sessions),
     nextQuestion: new NextQuestionUseCase(sessions, results),

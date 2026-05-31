@@ -1,5 +1,6 @@
 import { GameStatus } from "@quiz/shared";
 import { describe, expect, test } from "vitest";
+import { AdvanceGameUseCase } from "../../src/game/application/advance-game";
 import { CreateRoomUseCase } from "../../src/game/application/create-room";
 import { JoinRoomUseCase } from "../../src/game/application/join-room";
 import { NextQuestionUseCase } from "../../src/game/application/next-question";
@@ -43,6 +44,7 @@ const makeDeps = async () => {
   const quiz = await new CreateQuizUseCase(quizzes).execute("host-1", quizInput);
 
   return {
+    advanceGame: new AdvanceGameUseCase(sessions, results),
     createRoom: new CreateRoomUseCase(quizzes, sessions),
     joinRoom: new JoinRoomUseCase(sessions),
     nextQuestion: new NextQuestionUseCase(sessions, results),
@@ -131,5 +133,42 @@ describe("game application use cases", () => {
     expect(next.roomState.status).toBe(GameStatus.FINISHED);
     expect(deps.results.saved).toHaveLength(1);
     expect(deps.results.saved[0]?.leaderboard.entries[0]?.score).toBe(875);
+  });
+
+  test("advanceGame force-reveals from QUESTION_ACTIVE then finishes from LEADERBOARD", async () => {
+    const deps = await makeDeps();
+    const room = await deps.createRoom.execute({
+      hostId: "host-1",
+      quizId: deps.quiz.id,
+    });
+    await deps.joinRoom.execute({
+      nickname: "Ada",
+      playerId: "player-1",
+      roomCode: room.roomCode,
+    });
+    await deps.startQuiz.execute({
+      hostId: "host-1",
+      nowMs: 0,
+      roomCode: room.roomCode,
+    });
+
+    const revealed = await deps.advanceGame.execute({
+      hostId: "host-1",
+      nowMs: 5_000,
+      roomCode: room.roomCode,
+    });
+
+    expect(revealed.kind).toBe("revealed");
+    expect(revealed.roomState.status).toBe(GameStatus.LEADERBOARD);
+
+    const finished = await deps.advanceGame.execute({
+      hostId: "host-1",
+      nowMs: 10_000,
+      roomCode: room.roomCode,
+    });
+
+    expect(finished.kind).toBe("finished");
+    expect(finished.roomState.status).toBe(GameStatus.FINISHED);
+    expect(deps.results.saved).toHaveLength(1);
   });
 });
